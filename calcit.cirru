@@ -70,7 +70,7 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             render-app!
             add-watch! *reel :changes $ fn (_reel _prev)
               hint-fn $ Fn (typed/State schema/Op schema/Store) (typed/State schema/Op schema/Store) (-> Unit)
@@ -79,7 +79,7 @@
             match
               storage-get $ .unwrap-or (get config/site :storage-key) |workflow
               (:some raw)
-                dispatch-resolved! $ app.schema/Op :hydrate-storage $ schema/decode-store (parse-cirru-edn raw)
+                dispatch-resolved! $ app.schema/Op :hydrate-storage $ schema/parse-stored-store raw
               (:none) &unit
             add-event-listener! |beforeunload $ fn (_event)
               hint-fn $ Fn js-ffi.browser/EventHost $ -> Unit
@@ -114,11 +114,13 @@
                   hint-fn $ Fn (typed/State schema/Op schema/Store) (typed/State schema/Op schema/Store) (-> Unit)
                   render-app!
                 reset! *reel $ typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
+                  , |ok~ |Ok
+              (js-cast hud! (Fn String JsObject (-> Unit) (:features :io :js-ffi)))
+                , |error build-errors
             , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! ()
             render-with! (mount-target)
@@ -155,25 +157,64 @@
           :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
-            :states $ Map respo.schema/CoordKey Dynamic
-            :extensions $ Map Tag Dynamic
+            :states $ Map respo.schema/CoordKey respo.schema/StateValue
+            :extensions $ Map Tag respo.schema/StateValue
           :examples $ []
           :schema $ quote StructDef
         'decode-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-store (raw)
             let
                 fields $ decode-map-as raw $ Map Tag Dynamic
-                states $ decode-map-as
+                raw-states $ decode-map-as
                   .unwrap $ &map:get fields :states
                   Map respo.schema/CoordKey Dynamic
-              Store :states states :extensions $ dissoc fields :states
+                states $ foldl
+                  .to-list $ keys raw-states
+                  assert-type ({}) (Map respo.schema/CoordKey respo.schema/StateValue)
+                  fn (acc k)
+                    assoc acc k $ respo.schema/state-value $ .unwrap (&map:get raw-states k)
+                ext-fields $ dissoc fields :states
+                extensions $ foldl
+                  .to-list $ keys ext-fields
+                  assert-type ({}) (Map Tag respo.schema/StateValue)
+                  fn (acc k)
+                    assoc acc k $ respo.schema/state-value $ .unwrap (&map:get ext-fields k)
+              Store :states states :extensions extensions
           :examples $ []
-          :schema $ quote $ Fn Input (-> Store) (:generics Input)
+          :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
+        'edn->state-value $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn edn->state-value (v)
+            match v
+              (:nil) None
+              (:bool b) b
+              (:number n) n
+              (:string s) s
+              (:tag s) (to-tag s)
+              (:symbol s) s
+              (:list xs) (map xs edn->state-value)
+              (:set xs) (map xs edn->state-value)
+              (:map m)
+                foldl (.to-list m) ({})
+                  fn (acc pair)
+                    let
+                        k $ edn->state-value $ .unwrap (get pair 0)
+                        val $ edn->state-value $ .unwrap (get pair 1)
+                      assoc acc k val
+          :examples $ []
+          :schema $ quote $ Fn EdnValue (-> respo.schema/StateValue)
         'encode-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn encode-store (store) (assoc store.:extensions :states store.:states)
           :examples $ []
           :schema $ quote $ Fn Store
-            -> $ Map Tag Dynamic
+            -> $ Map Tag respo.schema/StateValue
+        'parse-stored-store $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn parse-stored-store (raw)
+            match (edn:parse raw)
+              (:ok edn)
+                decode-store $ edn->state-value edn
+              (:err msg) (raise msg)
+          :examples $ []
+          :schema $ quote $ Fn String (-> Store) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :extensions ({}) :states $ {} $ :cursor ([])

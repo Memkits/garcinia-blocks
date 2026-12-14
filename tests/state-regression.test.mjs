@@ -13,11 +13,11 @@ const op = (tag, ...args) => c._PCT__$o__$o_(Op, tag, ...args);
 const onControl = () => {};
 test("existing placeholder renders with initial and restored states", () => {
   assert.match(make_string(comp_container(new_reel(store), onControl)), /TODO/);
-  const restored = c.assoc(store, t.states, map(t.cursor, c._$L_(), t.editor, map(t.data, "restored")));
+  const restored = decode_store(map(t.states, map(t.cursor, c._$L_(), t.editor, map(t.data, "restored"))));
   assert.match(make_string(comp_container(new_reel(restored), onControl)), /TODO/);
 });
 test("nested state operation preserves the full store and cursor", () => {
-  const original = decode_store(c.assoc(encode_store(store), t.untouched, "keep this field"));
+  const original = decode_store(c.assoc_in(encode_store(store), c._$L_(t.untouched), "keep this field"));
   const next = updater(original, op(t.states, c._$L_(t.editor), "draft text"), "fixture", 0);
   assert.equal(get(encode_store(next), t.untouched), "keep this field");
   assert.equal(get(get(get(next, t.states), t.editor), t.data), "draft text");
