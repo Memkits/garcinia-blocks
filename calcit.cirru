@@ -80,7 +80,7 @@
                 dispatch-resolved! $ app.schema/Op :hydrate-storage $ schema/parse-stored-store raw
               (:none) &unit
             add-event-listener! |beforeunload $ fn (_event)
-              hint-fn $ Fn js-ffi.browser/EventHost $ -> Unit
+              fn-type $ Fn js-ffi.browser/EventHost $ -> Unit
               persist-storage!
             set-interval! persist-storage! 60000
             println "|App started."

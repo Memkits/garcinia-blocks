@@ -17,7 +17,7 @@ test("existing placeholder renders with initial and restored states", () => {
   assert.match(make_string(comp_container(new_reel(restored), onControl)), /TODO/);
 });
 test("nested state operation preserves the full store and cursor", () => {
-  const original = decode_store(c.assoc_in(encode_store(store), c._$L_(t.untouched), "keep this field"));
+  const original = decode_store(map(t.states, get(encode_store(store), t.states), t.untouched, "keep this field"));
   const next = updater(original, op(t.states, c._$L_(t.editor), "draft text"), "fixture", 0);
   assert.equal(get(encode_store(next), t.untouched), "keep this field");
   assert.equal(get(get(get(next, t.states), t.editor), t.data), "draft text");
