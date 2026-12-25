@@ -4,6 +4,8 @@
 
 Demo https://r.tiye.me/Memkits/garcinia-blocks/ .
 
+源码在线浏览：<a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Memkits/garcinia-blocks" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>
+
 本地开发使用正式 Calcit CLI 和 `@calcit/procs` 0.61.0。升级后请重新安装依赖并构建。Reel 状态、旧存档和预览流程沿用现有用法。
 
 _TODO_
