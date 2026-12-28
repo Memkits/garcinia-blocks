@@ -213,10 +213,14 @@
                 nested $ updater original
                   app.schema/Op :states ([] :panel |item 2) |nested
                   , |id 0
-              assert= (Result :ok |root)
-                get-in (:states root) ([] :data)
-              assert= (Result :ok |nested)
-                get-in (:states nested) ([] :panel |item 2 :data)
+                leaf-branch $ respo.core/>>
+                  respo.core/>>
+                    respo.core/>> (:states nested) :panel
+                    , |item
+                  , 2
+              assert= (Some |root)
+                get (:states root) :data
+              assert= (Some |nested) (get leaf-branch :data)
               assert= (:extensions original) (:extensions nested)
             :tags $ #{} :unit
       :ns $ %{} 'NsEntry $ :code
