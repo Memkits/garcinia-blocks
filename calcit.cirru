@@ -23,7 +23,7 @@
           :schema $ quote $ Fn (reel.typed/State app.schema/Op app.schema/Store)
             Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
-            :features :js-ffi :state
+            :features :io :js-ffi :state
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.container $ :require (respo-ui.core :as ui)
           respo.core :refer $ defcomp <> >> div
